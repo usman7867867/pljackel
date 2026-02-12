@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Valentine's Love Book · PL Jackle</title>
+  <!-- Tailwind + Google Fonts -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;600;700&family=Playfair+Display:wght@400;700;900&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    /* ---------- 3D BOOK SYSTEM ---------- */
+    .book-perspective {
+      perspective: 1800px;
+      -webkit-perspective: 1800px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+      min-height: 85vh;
+    }
+    .book {
+      position: relative;
+      z-index: 200; /* above floating emojis */
+      width: min(90vw, 1100px);
+      height: min(75vh, 650px);
+      transform-style: preserve-3d;
+      box-shadow: 0 30px 45px -20px rgba(80, 7, 36, 0.6);
+      border-radius: 8px 16px 16px 8px;
+    }
+    .pages {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+    }
+    .page {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      top: 0;
+      left: 0;
+      transform-style: preserve-3d;
+      transform-origin: left center;
+      transition: transform 0.85s cubic-bezier(0.23, 1, 0.32, 1); /* smoother */
+      border-radius: 0 12px 12px 0;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .front, .back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      top: 0;
+      left: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background: linear-gradient(145deg, #fff9fc, #ffeef2);
+      border-radius: 0 12px 12px 0;
+      box-shadow: inset 0 0 0 1px rgba(236, 72, 153, 0.2), inset 0 0 20px rgba(190, 24, 93, 0.05);
+      padding: 1.8rem 2rem;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+    .back {
+      transform: rotateY(180deg);
+      background: linear-gradient(135deg, #fde7ed, #ffe0e8);
+      box-shadow: inset 0 0 0 2px rgba(131, 24, 67, 0.1);
+    }
+    .page.flipped {
+      transform: rotateY(-180deg);
+    }
+    /* page thickness illusion */
+    .page::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background: rgba(190, 24, 93, 0.25);
+      border-radius: 4px 0 0 4px;
+      box-shadow: inset -2px 0 5px rgba(0,0,0,0.1);
+    }
+
+    /* ---------- DECORATIVE CORNERS ---------- */
+    .corner-decoration {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      border: 2px solid #ec4899;
+      opacity: 0.5;
+      z-index: 15;
+    }
+    .corner-tl { top: 10px; left: 10px; border-right: none; border-bottom: none; }
+    .corner-tr { top: 10px; right: 10px; border-left: none; border-bottom: none; }
+    .corner-bl { bottom: 10px; left: 10px; border-right: none; border-top: none; }
+    .corner-br { bottom: 10px; right: 10px; border-left: none; border-top: none; }
+
+    /* ---------- DATE RIBBON always on top ---------- */
+    .date-ribbon {
+      z-index: 30 !important;
+      position: absolute;
+      top: 0;
+      right: 0;
+      background: #be185d;
+      color: white;
+      padding: 0.5rem 1.8rem;
+      border-bottom-left-radius: 2rem;
+      font-family: 'Dancing Script', cursive;
+      font-size: 1.4rem;
+      box-shadow: 0 5px 0 #831843;
+    }
+
+    /* ---------- FLOATING BACKGROUND (behind book) ---------- */
+    .float-bg, .float-fg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+    .float-fg { z-index: 2; }  /* lower than book z-index (200) */
+    .float-item {
+      position: absolute;
+      font-size: clamp(1.8rem, 6vw, 3.5rem);
+      opacity: 0.2;
+      animation: floatUp linear infinite;
+      white-space: nowrap;
+    }
+    @keyframes floatUp {
+      0% { transform: translateY(110vh) rotate(0deg); opacity: 0.2; }
+      100% { transform: translateY(-20vh) rotate(25deg); opacity: 0; }
+    }
+
+    /* ---------- RIBBON CUT ---------- */
+    .ribbon {
+      transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 50;
+    }
+    .ribbon-cut {
+      transform: scale(0.1);
+      opacity: 0;
+      filter: blur(8px);
+    }
+
+    /* ---------- TILT CARD ---------- */
+    .dashed-tilt {
+      border: 2px dashed #be185d;
+      background: rgba(236, 72, 153, 0.05);
+      transform: rotate(0.8deg);
+      padding: 1.2rem;
+      border-radius: 24px 8px 24px 8px;
+      box-shadow: 0 6px 0 #83184320;
+    }
+
+    /* ---------- LOVE CALCULATOR ---------- */
+    .readonly-pink {
+      background-color: #ffe4ed;
+      border: 1px solid #ec4899;
+      color: #500724;
+      font-weight: 600;
+    }
+
+    /* ---------- PROPOSAL ARENA ---------- */
+    .arena {
+      position: relative;
+      width: 100%;
+      min-height: 150px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-top: 1rem;
+    }
+    .btn-yes {
+      background: #be185d;
+      color: white;
+      padding: 1rem 2.5rem;
+      font-size: 1.5rem;
+      border-radius: 60px;
+      box-shadow: 0 10px 0 #831843;
+      transition: all 0.15s;
+      border: none;
+      z-index: 40;
+    }
+    .btn-no {
+      position: absolute;
+      background: #aaa;
+      color: #333;
+      padding: 0.6rem 1.5rem;
+      border-radius: 40px;
+      box-shadow: 0 5px 0 #666;
+      border: none;
+      font-size: 1.1rem;
+      transition: all 0.08s linear;
+      z-index: 50;
+    }
+    .btn-yes:hover { transform: scale(1.05); background: #ec4899; }
+
+    /* ---------- CONFETTI ---------- */
+    #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* ---------- MODAL / POPUP ---------- */
+    .modal {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(80,7,36,0.8);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10000;
+    }
+    .modal-card {
+      background: white;
+      max-width: 90%;
+      width: 500px;
+      border-radius: 48px 16px 48px 16px;
+      padding: 2.5rem;
+      box-shadow: 0 25px 40px #500724;
+      animation: bouncePop 0.4s;
+    }
+    @keyframes bouncePop {
+      0% { transform: scale(0.7); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* responsive touches */
+    @media (max-width: 640px) {
+      .front, .back { padding: 1.2rem; }
+      .book { height: min(70vh, 550px); }
+      .date-ribbon { font-size: 1.1rem; padding: 0.3rem 1.2rem; }
+    }
+    .font-script { font-family: 'Dancing Script', cursive; }
+    .font-serif { font-family: 'Playfair Display', serif; }
+    .font-sans { font-family: 'Poppins', sans-serif; }
+    .gradient-pink {
+      background: linear-gradient(45deg, #ec4899, #be185d, #831843);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+  </style>
+</head>
+<body class="bg-[#500724] font-sans relative min-h-screen flex flex-col items-center justify-start p-2 overflow-x-hidden">
+
+  <!-- FLOATING EMOJIS (behind book) -->
+  <div class="float-bg" id="floatBg"></div>
+  <div class="float-fg" id="floatFg"></div>
+
+  <!-- CONFETTI CANVAS -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- MAIN 3D BOOK -->
+  <div class="book-perspective w-full flex flex-col items-center my-4">
+    <div class="book bg-[#831843] rounded-l-lg shadow-2xl" id="book">
+      <div class="pages" id="pagesContainer"></div>
+    </div>
+    <div class="text-white mt-3 font-script text-xl opacity-70" id="flipHint">💗 Cut the ribbon to begin</div>
+  </div>
+
+  <!-- SUCCESS OVERLAY (proposal) -->
+  <div id="successOverlay" class="modal hidden" style="z-index:10001;">
+    <div class="modal-card text-center">
+      <div class="text-6xl mb-3">💖🎉💕</div>
+      <h2 class="font-script text-5xl text-[#be185d]">You Said Yes!</h2>
+      <p class="font-serif text-lg my-4 text-[#831843]">Forever starts today. 💘</p>
+      <button id="calculateLoveBtn" class="bg-[#ec4899] text-white font-bold py-3 px-8 rounded-full text-xl shadow-lg hover:scale-105 transition">Calculate Our Love 💗</button>
+    </div>
+  </div>
+
+  <!-- CREATOR'S WISH POPUP (PL Jackle ki dua) -->
+  <div id="creatorPopup" class="modal hidden" style="z-index:20000;">
+    <div class="modal-card text-center bg-[#fff9fc] border-4 border-[#ec4899]">
+      <span class="text-6xl">😭💗🤲</span>
+      <h3 class="font-script text-4xl text-[#be185d] mt-2">PL Jackle ki Dua</h3>
+      <p class="font-serif text-lg text-[#500724] mt-4 leading-relaxed">
+        YE WEBSITE OFFICIALLY PL JACKLE KI TERAF SE CREATE KI GYE HE.<br>
+        PLEASE MERE LYE BHI DUA KERNA KE ME ISS BHI SINGLE NA RHON.<br>
+        KOI IK ACHA UR LOYEL PARTNER MIL JUE MUJHE. 😭😭😭<br>
+        <span class="font-script text-2xl block mt-3">THANKS 💕</span>
+      </p>
+      <button id="closeCreatorPopup" class="mt-6 bg-[#831843] text-white px-8 py-2 rounded-full text-xl">Close</button>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      "use strict";
+
+      // ---------- ROMANTIC CONTENT ----------
+      const weekPages = [
+        { date: "Feb 7 · Rose Day", emoji: "🌹", title: "Rose Day", desc: "Like a rose, your fragrance fills my life with color.", quote: "A rose speaks of love silently, yet louder than words." },
+        { date: "Feb 8 · Propose Day", emoji: "💍", title: "Propose Day", desc: "Words hidden in my heart finally bloom.", quote: "I want to spend my whole life with you." },
+        { date: "Feb 9 · Chocolate Day", emoji: "🍫", title: "Chocolate Day", desc: "Sweetness that melts warmth into my soul.", quote: "Love is like chocolate—it's the sweetness that remains." },
+        { date: "Feb 10 · Teddy Day", emoji: "🧸", title: "Teddy Day", desc: "Soft, faithful, always here to hug.", quote: "It's the small things, like a teddy, that hold the heart." },
+        { date: "Feb 11 · Promise Day", emoji: "🤙", title: "Promise Day", desc: "I promise you my unconditional today and always.", quote: "I promise to love you forever, no matter what." },
+        { date: "Feb 12 · Hug Day", emoji: "🤗", title: "Hug Day", desc: "In your arms, I've found my home.", quote: "Hugs are like boomerangs—they come right back to you." },
+        { date: "Feb 13 · Kiss Day", emoji: "💋", title: "Kiss Day", desc: "Secrets told only to lips, silent whispers.", quote: "A kiss makes the heart grow fonder, and time stand still." },
+        { date: "Feb 14 · Valentine's Day", emoji: "❤️", title: "Valentine's Day", desc: "Today we celebrate us, perfectly imperfect.", quote: "I fell in love with your imperfections." }
+      ];
+
+      // ---------- GLOBAL STATE ----------
+      let currentPage = 0;          // 0 = cover
+      let recipientName = "";
+      const urlParams = new URLSearchParams(window.location.search);
+      let nameFromURL = urlParams.get('name') || "";
+      let isFlipping = false;
+      let isRibbonCut = false;     // cannot flip until ribbon cut
+      const totalPages = 11;       // 0 cover, 1-8 week, 9 proposal, 10 lovecalc
+
+      // DOM
+      const pagesContainer = document.getElementById('pagesContainer');
+      const flipHint = document.getElementById('flipHint');
+      const confettiCanvas = document.getElementById('confetti-canvas');
+      let ctx = confettiCanvas.getContext('2d');
+      let confettiParticles = [];
+
+      // ---------- HELPER FUNCTIONS ----------
+      function updateAllNames(name) {
+        // all .name-placeholder spans
+        const elements = document.querySelectorAll('.name-placeholder');
+        elements.forEach(el => { el.textContent = name || 'Someone Special'; });
+        // also update love calculator first input if exists
+        const loveInput1 = document.getElementById('loveName1');
+        if (loveInput1) loveInput1.value = name || '';
+      }
+
+      // ---------- FLIP LOGIC (smooth, sequential) ----------
+      function flipToNext() {
+        if (isFlipping) return;
+        if (!isRibbonCut && currentPage === 0) {
+          flipHint.textContent = '✂️ First cut the ribbon!';
+          return;
+        }
+        if (currentPage >= totalPages - 1) {
+          flipHint.textContent = '💞 You reached the heart of the book';
+          return;
+        }
+        const pages = document.querySelectorAll('.page');
+        if (pages.length <= currentPage) return;
+        const currentPageEl = pages[currentPage];
+        isFlipping = true;
+        currentPageEl.classList.add('flipped');
+        // lower its z-index after flip
+        setTimeout(() => {
+          currentPageEl.style.zIndex = 1;
+          if (pages[currentPage + 1]) pages[currentPage + 1].style.zIndex = 30;
+          currentPage++;
+          isFlipping = false;
+          // update hint
+          if (currentPage === 9) flipHint.textContent = '💘 The big question...';
+          else if (currentPage === 10) flipHint.textContent = '❤️ Forever calculated';
+          else if (currentPage < 9) flipHint.textContent = '✨ Tap to continue →';
+        }, 800);
+      }
+
+      // flip to a specific page index (used after proposal)
+      function flipToPage(targetIndex) {
+        if (targetIndex <= currentPage) return;
+        const flipInterval = setInterval(() => {
+          if (currentPage < targetIndex && !isFlipping && isRibbonCut) {
+            flipToNext();
+          } else if (currentPage >= targetIndex) {
+            clearInterval(flipInterval);
+          }
+        }, 400);
+      }
+
+      // ---------- PAGE BUILDERS ----------
+      function buildBook() {
+        pagesContainer.innerHTML = '';
+        pagesContainer.appendChild(createCoverPage());
+        for (let i = 0; i < weekPages.length; i++) pagesContainer.appendChild(createWeekPage(i, weekPages[i]));
+        pagesContainer.appendChild(createProposalPage());
+        pagesContainer.appendChild(createLoveCalculatorPage());
+        setInitialZindex();
+      }
+
+      function createPageElement(pageIndex) {
+        const page = document.createElement('div');
+        page.className = 'page';
+        page.dataset.index = pageIndex;
+        const front = document.createElement('div');
+        front.className = 'front';
+        const back = document.createElement('div');
+        back.className = 'back';
+        page.appendChild(front);
+        page.appendChild(back);
+        return page;
+      }
+
+      function createCoverPage() {
+        const page = createPageElement(0);
+        const front = page.querySelector('.front');
+        front.innerHTML = `
+          <div class="relative w-full h-full flex flex-col items-center justify-center text-center" style="background: radial-gradient(circle at 10% 30%, #be185d, #500724); color: white; border-radius: 0 12px 12px 0;">
+            <div class="absolute inset-0 opacity-20" style="background-image: radial-gradient(#ec4899 2px, transparent 2px); background-size: 24px 24px;"></div>
+            <!-- ribbons -->
+            <div id="ribbonHorizontal" class="ribbon absolute w-full h-10 bg-[#ec4899] top-1/2 left-0 -translate-y-1/2 shadow-lg flex items-center justify-center text-white font-bold text-xl z-50">💝</div>
+            <div id="ribbonVertical" class="ribbon absolute h-full w-10 bg-[#be185d] left-1/2 -translate-x-1/2 shadow-lg flex items-center justify-center text-white font-bold text-2xl z-50">🎀</div>
+            <div class="z-40 relative px-6">
+              <span class="text-8xl animate-bounce inline-block">🎁</span>
+              <h1 class="font-script text-5xl md:text-6xl mt-4 leading-tight" id="coverTitle">${nameFromURL ? 'For You, ' + nameFromURL : 'For Someone Special'}</h1>
+              <div id="coverNameInputSection" class="mt-6 ${nameFromURL ? 'hidden' : 'block'}">
+                <input type="text" id="nameInput" placeholder="Your valentine's name" class="px-6 py-3 rounded-full text-[#500724] text-xl font-serif text-center border-4 border-pink-300 w-64 max-w-full">
+              </div>
+              <div id="coverPersonalMsg" class="mt-6 ${nameFromURL ? 'block' : 'hidden'}">
+                <p class="font-serif text-2xl">A special gift awaits inside...</p>
+              </div>
+              <button id="cutRibbonBtn" class="mt-8 bg-white text-[#be185d] font-bold px-8 py-3 rounded-full text-2xl shadow-2xl hover:scale-105 transition flex items-center gap-2 mx-auto border-4 border-[#ec4899]">
+                ✂️ Cut Ribbon
+              </button>
+            </div>
+          </div>
+        `;
+        page.querySelector('.back').innerHTML = `<div class="w-full h-full flex items-center justify-center opacity-30"><span class="text-9xl transform scale-x-[-1]">🎁</span><span class="text-4xl font-script ml-4">— inside —</span></div>`;
+        return page;
+      }
+
+      function createWeekPage(index, data) {
+        const page = createPageElement(index + 1);
+        const front = page.querySelector('.front');
+        front.innerHTML = `
+          <div class="relative w-full h-full flex flex-col">
+            <div class="corner-decoration corner-tl"></div>
+            <div class="corner-decoration corner-tr"></div>
+            <div class="corner-decoration corner-bl"></div>
+            <div class="corner-decoration corner-br"></div>
+            <!-- date ribbon with high z-index -->
+            <div class="date-ribbon">${data.date}</div>
+            <!-- large floating emoji (below date due to z-index) -->
+            <div class="text-8xl self-center animate-bounce mt-4 relative z-10">${data.emoji}</div>
+            <h2 class="font-script text-5xl gradient-pink text-center mt-2">${data.title}</h2>
+            <p class="font-serif text-xl text-[#831843] mt-1 text-center">Dearest <span class="name-placeholder font-bold">${nameFromURL || '...'}</span></p>
+            <div class="dashed-tilt mt-4 w-full">
+              <p class="font-sans text-lg text-[#500724]">${data.desc}</p>
+            </div>
+            <div class="mt-4 italic font-script text-2xl text-[#be185d] text-center">“${data.quote}”</div>
+            <div class="mt-auto text-right text-[#ec4899] font-semibold text-lg">Tap to continue →</div>
+          </div>
+        `;
+        page.querySelector('.back').innerHTML = `<div class="w-full h-full flex items-center justify-center opacity-20"><span class="text-9xl transform scale-x-[-1]">${data.emoji}</span></div>`;
+        return page;
+      }
+
+      function createProposalPage() {
+        const page = createPageElement(9);
+        const front = page.querySelector('.front');
+        front.innerHTML = `
+          <div class="relative w-full h-full flex flex-col items-center text-center">
+            <div class="corner-decoration corner-tl"></div>
+            <div class="corner-decoration corner-tr"></div>
+            <span class="font-script text-3xl text-[#831843] mt-2">Dearest <span class="name-placeholder font-bold">${nameFromURL || ''}</span></span>
+            <h1 class="font-script text-5xl md:text-6xl gradient-pink mt-6 leading-tight">Will You Be<br>My Valentine?</h1>
+            <p class="font-serif text-lg text-[#500724] mt-6 px-4">You’ve walked through these days with me. Now, forever begins.</p>
+            <div class="arena w-full mt-8 relative" id="proposalArena">
+              <button id="yesBtnProposal" class="btn-yes relative z-20">❤️ YES</button>
+              <button id="noBtnProposal" class="btn-no" style="top: 20px; left: 60%;">NO 💔</button>
+            </div>
+          </div>
+        `;
+        page.querySelector('.back').innerHTML = `<div class="w-full h-full flex items-center justify-center opacity-20"><span class="text-9xl transform scale-x-[-1]">💞</span></div>`;
+        return page;
+      }
+
+      function createLoveCalculatorPage() {
+        const page = createPageElement(10);
+        const front = page.querySelector('.front');
+        front.innerHTML = `
+          <div class="relative w-full h-full flex flex-col items-center overflow-y-auto">
+            <div class="corner-decoration corner-tl"></div>
+            <div class="corner-decoration corner-tr"></div>
+            <h2 class="font-script text-5xl gradient-pink mt-2">Love Calculator</h2>
+            <div class="flex flex-wrap items-center justify-center gap-2 mt-6 w-full">
+              <input type="text" id="loveName1" value="${recipientName || nameFromURL || 'You'}" readonly class="readonly-pink px-4 py-3 rounded-full text-xl w-40 text-center">
+              <span class="text-3xl text-[#be185d]">➕</span>
+              <input type="text" id="loveName2" placeholder="Partner's name" class="border-2 border-[#ec4899] px-4 py-3 rounded-full text-xl w-40 text-center">
+            </div>
+            <button id="calcLoveBtn" class="mt-6 bg-[#be185d] text-white font-bold py-3 px-10 rounded-full text-xl shadow-lg hover:scale-105">Calculate Compatibility 💘</button>
+            <div id="loveResult" class="mt-6 hidden w-full text-center">
+              <div class="font-script text-7xl gradient-pink" id="lovePercentage">0%</div>
+              <p id="loveMessage" class="font-serif text-xl text-[#831843] mt-2"></p>
+            </div>
+            <button id="copyLinkBtn" class="mt-6 border-2 border-[#831843] text-[#831843] px-6 py-2 rounded-full text-lg hover:bg-pink-100 transition">📋 Copy Link to Send</button>
+            <button id="creatorWishBtn" class="mt-3 text-sm text-[#ec4899] underline font-script text-2xl">💗 Creator's Wish 💗</button>
+          </div>
+        `;
+        page.querySelector('.back').innerHTML = `<div class="w-full h-full flex items-center justify-center opacity-20"><span class="text-8xl transform scale-x-[-1]">📖</span></div>`;
+        return page;
+      }
+
+      function setInitialZindex() {
+        const pages = document.querySelectorAll('.page');
+        pages.forEach((p, i) => {
+          p.style.zIndex = i === 0 ? 40 : (10 - i);
+        });
+      }
+
+      // ---------- LOVE SCORE LOGIC ----------
+      function calculateLoveScore(a, b) {
+        let str = a + b;
+        if (a.toLowerCase() === b.toLowerCase() || str.toLowerCase().includes('love')) return 100;
+        let sum = 0;
+        for (let i = 0; i < str.length; i++) sum += str.charCodeAt(i);
+        return 60 + (sum % 40);
+      }
+      function getMessage(s) {
+        if (s >= 90) return "Perfect Match! Soulmates Forever! 💕";
+        if (s >= 80) return "Great chemistry! Love is in the air! 💖";
+        return "Good potential! Keep nurturing your love! 💝";
+      }
+      function animateValue(elementId, start, end, duration) {
+        const el = document.getElementById(elementId);
+        let range = end - start;
+        let current = start;
+        let increment = end > start ? 1 : -1;
+        let stepTime = Math.abs(Math.floor(duration / range));
+        if (stepTime < 10) stepTime = 15;
+        let timer = setInterval(function() {
+          current += increment;
+          el.textContent = current + '%';
+          if (current == end) clearInterval(timer);
+        }, stepTime);
+      }
+
+      // ---------- CONFETTI ----------
+      function burstConfetti(intensity = 1) {
+        for (let i = 0; i < 60 * intensity; i++) {
+          confettiParticles.push({
+            x: Math.random() * window.innerWidth,
+            y: Math.random() * window.innerHeight * 0.2,
+            size: Math.random() * 8 + 4,
+            color: `hsl(${Math.random() * 40 + 320}, 80%, 70%)`,
+            speedX: (Math.random() - 0.5) * 10,
+            speedY: Math.random() * -15 - 12,
+            life: 1.0
+          });
+        }
+        if (!window.confettiInterval) {
+          window.confettiInterval = setInterval(renderConfetti, 30);
+        }
+      }
+      function renderConfetti() {
+        ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+        for (let i = confettiParticles.length - 1; i >= 0; i--) {
+          let p = confettiParticles[i];
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, 2 * Math.PI);
+          ctx.fill();
+          p.x += p.speedX;
+          p.y += p.speedY;
+          p.speedY += 0.3;
+          p.life -= 0.01;
+          if (p.y > window.innerHeight || p.life <= 0) confettiParticles.splice(i, 1);
+        }
+        if (confettiParticles.length === 0) {
+          clearInterval(window.confettiInterval);
+          window.confettiInterval = null;
+        }
+      }
+
+      // ---------- FLOATING EMOJIS ----------
+      function createFloaters() {
+        const bg = document.getElementById('floatBg');
+        const fg = document.getElementById('floatFg');
+        const symbols = ['❤️', '🌹', '🎁', '✨', '🧸', '🍫', '💋', '💍', '💌'];
+        for (let i = 0; i < 30; i++) {
+          let div = document.createElement('div');
+          div.className = 'float-item';
+          div.style.left = Math.random() * 100 + '%';
+          div.style.animationDuration = (Math.random() * 18 + 12) + 's';
+          div.style.animationDelay = (Math.random() * 12) + 's';
+          div.style.fontSize = (Math.random() * 50 + 20) + 'px';
+          div.style.opacity = Math.random() * 0.15 + 0.1;
+          div.innerText = symbols[Math.floor(Math.random() * symbols.length)];
+          if (i % 2 === 0) bg.appendChild(div); else fg.appendChild(div);
+        }
+      }
+
+      // ---------- EVENT LISTENERS ----------
+      function attachGlobalListeners() {
+        // Ribbon cut
+        document.addEventListener('click', function(e) {
+          if (e.target.id === 'cutRibbonBtn' || e.target.closest('#cutRibbonBtn')) {
+            e.stopPropagation();
+            const nameInput = document.getElementById('nameInput');
+            if (!nameFromURL) {
+              if (!nameInput || !nameInput.value.trim()) {
+                alert('💕 Please enter a name to continue');
+                return;
+              }
+              recipientName = nameInput.value.trim();
+              nameFromURL = recipientName;
+              // update URL
+              const url = new URL(window.location);
+              url.searchParams.set('name', encodeURIComponent(recipientName));
+              window.history.pushState({}, '', url);
+            } else {
+              recipientName = nameFromURL;
+            }
+            // cut animation
+            const ribbonH = document.getElementById('ribbonHorizontal');
+            const ribbonV = document.getElementById('ribbonVertical');
+            if (ribbonH) ribbonH.classList.add('ribbon-cut');
+            if (ribbonV) ribbonV.classList.add('ribbon-cut');
+            burstConfetti(0.6);
+            isRibbonCut = true;
+            flipHint.textContent = '✨ Tap to continue →';
+            updateAllNames(recipientName);
+            // flip cover after cut
+            setTimeout(() => { if (currentPage === 0) flipToNext(); }, 500);
+          }
+        });
+
+        // Page turn (tap on pages, but avoid buttons/inputs)
+        pagesContainer.addEventListener('click', function(e) {
+          const target = e.target;
+          if (target.closest('button') && !target.closest('#yesBtnProposal') && !target.closest('#noBtnProposal')) return;
+          if (target.tagName === 'INPUT') return;
+          if (!isRibbonCut && currentPage === 0) {
+            flipHint.textContent = '✂️ First cut the ribbon!';
+            return;
+          }
+          if (currentPage === 9 || currentPage === 10) return; // no tap flip on proposal/calc
+          flipToNext();
+        });
+
+        // PROPOSAL: YES / NO runaway
+        document.addEventListener('click', function(e) {
+          if (e.target.id === 'yesBtnProposal') {
+            e.stopPropagation();
+            burstConfetti(1.2);
+            document.getElementById('successOverlay').classList.remove('hidden');
+          }
+          if (e.target.id === 'noBtnProposal') {
+            e.stopPropagation();
+            const btn = document.getElementById('noBtnProposal');
+            const arena = document.getElementById('proposalArena');
+            if (!arena) return;
+            const maxX = Math.max(20, arena.clientWidth - 120);
+            const maxY = Math.max(20, arena.clientHeight - 70);
+            btn.style.left = Math.floor(Math.random() * maxX) + 'px';
+            btn.style.top = Math.floor(Math.random() * maxY) + 'px';
+          }
+        });
+        // hover moves NO button
+        document.addEventListener('mouseover', function(e) {
+          if (e.target.id === 'noBtnProposal') {
+            const btn = document.getElementById('noBtnProposal');
+            const arena = document.getElementById('proposalArena');
+            if (!arena) return;
+            const maxX = Math.max(20, arena.clientWidth - 120);
+            const maxY = Math.max(20, arena.clientHeight - 70);
+            btn.style.left = Math.floor(Math.random() * maxX) + 'px';
+            btn.style.top = Math.floor(Math.random() * maxY) + 'px';
+          }
+        });
+
+        // Success overlay: Calculate Our Love
+        document.getElementById('calculateLoveBtn').addEventListener('click', function(){
+          document.getElementById('successOverlay').classList.add('hidden');
+          // flip to love calculator page (index 10)
+          if (currentPage < 10) flipToPage(10);
+        });
+
+        // LOVE CALCULATOR
+        document.addEventListener('click', function(e){
+          if (e.target.id === 'calcLoveBtn') {
+            const name1 = document.getElementById('loveName1').value;
+            const name2 = document.getElementById('loveName2').value;
+            if (!name2.trim()) { alert('Please enter your partner\'s name'); return; }
+            let score = calculateLoveScore(name1, name2);
+            animateValue('lovePercentage', 0, score, 1500);
+            document.getElementById('loveMessage').innerText = getMessage(score);
+            document.getElementById('loveResult').classList.remove('hidden');
+            if (score >= 90) burstConfetti(0.8);
+          }
+          if (e.target.id === 'copyLinkBtn') {
+            const shareUrl = window.location.href;
+            navigator.clipboard.writeText(shareUrl).then(() => alert('✨ Love link copied! Share it with your valentine.'));
+          }
+          if (e.target.id === 'creatorWishBtn') {
+            document.getElementById('creatorPopup').classList.remove('hidden');
+          }
+          if (e.target.id === 'closeCreatorPopup') {
+            document.getElementById('creatorPopup').classList.add('hidden');
+          }
+        });
+
+        // Enter key on cover input
+        document.addEventListener('keypress', function(e){
+          if (e.key === 'Enter' && document.getElementById('nameInput')) {
+            document.getElementById('cutRibbonBtn').click();
+          }
+        });
+      }
+
+      // ---------- INIT ----------
+      window.onload = function() {
+        if (nameFromURL) {
+          recipientName = nameFromURL;
+          isRibbonCut = true;  // URL param means pre-cut
+        }
+        buildBook();
+        updateAllNames(recipientName || 'Someone Special');
+        createFloaters();
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+        attachGlobalListeners();
+        if (nameFromURL) {
+          // pre-cut visual: hide ribbons immediately
+          setTimeout(() => {
+            const ribbonH = document.getElementById('ribbonHorizontal');
+            const ribbonV = document.getElementById('ribbonVertical');
+            if (ribbonH) ribbonH.classList.add('ribbon-cut');
+            if (ribbonV) ribbonV.classList.add('ribbon-cut');
+            flipHint.textContent = '✨ Tap to continue →';
+          }, 100);
+        }
+      };
+      window.addEventListener('resize', function(){
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+      });
+    })();
+  </script>
+  <footer class="text-[#ec4899] font-script text-lg mt-2 opacity-70">💌 PL Jackle · made with tears & love</footer>
+</body>
+</html>
